@@ -1,186 +1,173 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>نظام تتبع الطالب - محاضرات Zoom / Telegram</title>
-<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
-<style>
-  *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
-  body{background:#0f172a;color:#fff;margin:0;padding:15px}
-  h1{text-align:center;color:#38bdf8;font-size:22px}
-  .container{display:flex;flex-wrap:wrap;gap:15px;justify-content:center}
-  .video-box{position:relative;width:640px;max-width:100%;border-radius:15px;overflow:hidden;border:3px solid #38bdf8;background:#000}
-  video,canvas{width:100%;display:block}
-  canvas{position:absolute;top:0;left:0}
-  .panel{width:340px;background:#1e293b;padding:15px;border-radius:15px}
-  .card{background:#334155;padding:12px;border-radius:10px;margin-bottom:10px}
-  .card b{color:#facc15}
-  .status{font-size:20px;font-weight:bold;padding:10px;border-radius:10px;text-align:center}
-  .present{background:#22c55e}.absent{background:#ef4444}.sleepy{background:#f97316}.distracted{background:#eab308;color:#000}
-  button{width:100%;padding:12px;border:0;border-radius:10px;background:#38bdf8;font-weight:bold;font-size:16px;cursor:pointer;margin-bottom:8px}
-  input{width:100%;padding:10px;border-radius:8px;border:0;margin-bottom:10px}
-  table{width:100%;font-size:13px;border-collapse:collapse}
-  td,th{border:1px solid #475569;padding:6px;text-align:center}
-  .log{height:120px;overflow:auto;background:#0f172a;padding:8px;border-radius:8px;font-size:12px}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة الطالب - المحاضرة الحية</title>
+    <style>   
+        body { font-family: system-ui, sans-serif; background: #0f172a; color: white; margin: 0; padding: 15px; }
+        .login-box, .classroom { max-width: 900px; margin: auto; background: #1e293b; padding: 20px; border-radius: 12px; }
+        input, button { padding: 12px; border-radius: 8px; border: none; font-size: 16px; margin: 5px 0; }
+        input { width: 100%; box-sizing: border-box; }
+        button { background: #0284c7; color: white; font-weight: bold; cursor: pointer; width: 100%; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; }
+        .badge { padding: 6px 12px; border-radius: 6px; font-weight: bold; }
+        .focused { background: #16a34a; }
+        .distracted { background: #eab308; color: black; }
+        .drowsy { background: #dc2626; }
+        .absent { background: #475569; }
+        .grid { display: grid; grid-template-columns: 3fr 1fr; gap: 15px; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+        iframe { width: 100%; height: 450px; border: none; border-radius: 10px; background: #000; }
+        video { width: 100%; border-radius: 10px; transform: scaleX(-1); border: 2px solid #38bdf8; }
+    </style>
 </head>
 <body>
-<h1>🎓 نظام تتبع الطالب - حضور | انتباه | نعاس | تفاعل</h1>
 
-<div class="container">
-  <div>
-    <input id="studentName" placeholder="اسم الطالب - مثال: أحمد محمد" value="طالب تجريبي">
-    <input id="lectureName" placeholder="اسم المحاضرة - مثال: شبكات CCNA" value="محاضرة تجريبية">
-    <div class="video-box">
-      <video id="video" autoplay muted playsinline></video>
-      <canvas id="overlay"></canvas>
-    </div>
-    <p style="text-align:center;font-size:13px;color:#94a3b8">اسمح للكاميرا - النظام يعمل على Zoom و Telegram Web بنفس الطريقة</p>
-    <button onclick="startSystem()">▶️ بدء التتبع</button>
-    <button onclick="exportReport()" style="background:#22c55e">📥 تحميل تقرير الحضور Excel / CSV</button>
-  </div>
-
-  <div class="panel">
-    <div id="mainStatus" class="status absent">بانتظار البدء...</div>
-    <div class="card">👤 <b>الطالب:</b> <span id="sName">-</span><br>📚 <b>المحاضرة:</b> <span id="sLecture">-</span><br>⏱️ <b>وقت الحضور:</b> <span id="attendTime">0</span> ثانية | <b>الغياب:</b> <span id="absentTime">0</span> ثانية</div>
-    <div class="card">👁️ <b>الانتباه:</b> <span id="attention">-</span> %<br>😴 <b>النعاس:</b> <span id="sleep">-</span><br>🎭 <b>الكمامة:</b> <span id="mask">-</span> | 🕶️ <b>نظارة شمسية:</b> <span id="glasses">-</span><br>🙂 <b>التفاعل / الابتسامة:</b> <span id="expression">-</span></div>
-    <div class="card">📊 <b>نسبة الحضور الكلية:</b> <span id="totalAttend">0</span>%<br><b>نسبة الانتباه:</b> <span id="totalFocus">0</span>%<br><b>عدد مرات النعاس:</b> <span id="sleepCount">0</span></div>
-    <div class="card"><b>📝 سجل الأحداث:</b><div class="log" id="log"></div></div>
-  </div>
+<div id="loginScreen" class="login-box">
+    <h2>دخول المحاضرة الإلكترونية</h2>
+    <p>يرجى كشف الوجه لثانيتين عند الدخول للتحقق، وبعدها يمكنك ارتداء الكمامة أو النظارة.</p>
+    <input type="text" id="studentId" placeholder="الرقم الجامعي / المدرسي (مثال: 202601)">
+    <input type="text" id="studentName" placeholder="الاسم الكامل للطالب">
+    <input type="text" id="roomName" placeholder="اسم غرفة المحاضرة (مثال: Math101)" value="Lecture2026">
+    <button id="joinBtn">التحقق ودخول المحاضرة</button>
 </div>
 
-<script>
-const video = document.getElementById('video');
-const canvas = document.getElementById('overlay');
-let attendSec=0, absentSec=0, focusSum=0, focusCount=0, sleepEvents=0, eyeClosedFrames=0, lastLogTime=0;
-let faceMatcher = null;
+<div id="classroomScreen" class="classroom" style="display:none;">
+    <div class="top-bar">
+        <div>الطالب: <strong id="displayStudentName"></strong></div>
+        <div id="aiStatus" class="badge absent">جاري تهيئة الكاميرا...</div>
+    </div>
 
-function log(msg){
-  const d=new Date().toLocaleTimeString('ar-EG');
-  document.getElementById('log').innerHTML = `<div>[${d}] ${msg}</div>` + document.getElementById('log').innerHTML;
-}
+    <div class="grid">
+        <!-- بيئة المحاضرة الحية -->
+        <div>
+            <iframe id="liveLectureFrame" allow="camera; microphone; fullscreen; display-capture"></iframe>
+        </div>
+        <!-- كاميرا المراقبة الذكية للطالب -->
+        <div>
+            <p style="margin-top:0; font-size:13px; color:#94a3b8;">كاميرا التحقق والمراقبة الذكية:</p>
+            <video id="webcam" autoplay playsinline></video>
+        </div>
+    </div>
+</div>
+ <script type="module">
+    import { FaceLandmarker, FilesetResolver } from "https://jsdelivr.net";
 
-async function startSystem(){
-  document.getElementById('sName').innerText = document.getElementById('studentName').value;
-  document.getElementById('sLecture').innerText = document.getElementById('lectureName').value;
-  log('جار تحميل نماذج الذكاء الاصطناعي...');
-  // تحميل الموديلات - التعرف على الوجه حتى مع الكمامة والنظارة
-  const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
-  await Promise.all([
-    faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-    faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-    faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
-    faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL)
-  ]);
-  log('تم تحميل النماذج بنجاح ✅');
-  const stream = await navigator.mediaDevices.getUserMedia({video:true});
-  video.srcObject = stream;
-  video.onloadedmetadata = () => {
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    setInterval(detect, 1000); // فحص كل ثانية
-    log('بدأ التتبع - الكاميرا شغالة');
-  };
-}
+    // ⚠️ ضع رابط قاعدة بيانات Firebase الخاصة بك هنا
+    const FIREBASE_DB_URL = "https://firebaseio.com";
 
-function eyeAspectRatio(eye){
-  // حساب EAR لكشف النعاس - لو العين مقفولة
-  const v1 = Math.hypot(eye[1].x-eye[5].x, eye[1].y-eye[5].y);
-  const v2 = Math.hypot(eye[2].x-eye[4].x, eye[2].y-eye[4].y);
-  const h = Math.hypot(eye[0].x-eye[3].x, eye[0].y-eye[3].y);
-  return (v1+v2)/(2*h);
-}
+    const joinBtn = document.getElementById("joinBtn");
+    const video = document.getElementById("webcam");
+    const aiStatus = document.getElementById("aiStatus");
+    
+    let faceLandmarker;
+    let studentData = {};
+    let stats = { focused: 0, distracted: 0, drowsy: 0, absent: 0 };
+    let currentState = "absent";
 
-async function detect(){
-  const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
-    .withFaceLandmarks().withFaceExpressions().withFaceDescriptors();
-  
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  const resized = faceapi.resizeResults(detections, {width:canvas.width, height:canvas.height});
-  faceapi.draw.drawDetections(canvas, resized);
-  faceapi.draw.drawFaceLandmarks(canvas, resized);
-
-  const statusEl = document.getElementById('mainStatus');
-
-  if(detections.length===0){
-    absentSec++;
-    statusEl.className='status absent';
-    statusEl.innerText='❌ غائب - لا يوجد وجه';
-    document.getElementById('attention').innerText='0';
-    if(Date.now()-lastLogTime>10000){ log('⚠️ الطالب غير موجود أمام الكاميرا'); lastLogTime=Date.now(); }
-  } else {
-    attendSec++;
-    const det = detections[0];
-    const landmarks = det.landmarks;
-    const leftEye = landmarks.getLeftEye();
-    const rightEye = landmarks.getRightEye();
-    const ear = (eyeAspectRatio(leftEye)+eyeAspectRatio(rightEye))/2;
-
-    // 1. كشف النعاس: EAR < 0.22 لمدة 3 ثواني
-    let isSleepy = false;
-    if(ear < 0.22){ eyeClosedFrames++; } else { eyeClosedFrames=0; }
-    if(eyeClosedFrames >= 3){ isSleepy=true; sleepEvents++; eyeClosedFrames=0; log('😴 تنبيه: نعاس مكتشف!'); }
-
-    // 2. كشف الكمامة: عدم وجود معالم الأنف والفم بوضوح
-    const nose = landmarks.getNose();
-    const mouth = landmarks.getMouth();
-    // لو النقاط متقاربة جداً أو غير واضحة = كمامة
-    let maskDetected = false;
-    if(nose.length>0 && mouth.length>0){
-      const noseY = nose[0].y, mouthY = mouth[0].y;
-      if(Math.abs(mouthY-noseY) < 15) maskDetected = true;
+    async function loadAI() {
+        const vision = await FilesetResolver.forVisionTasks("https://jsdelivr.net");
+        faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+            baseOptions: {
+                modelAssetPath: "https://googleapis.com",
+                delegate: "GPU"
+            },
+            outputFaceBlendshapes: true,
+            runningMode: "VIDEO",
+            numFaces: 1
+        });
     }
-    // طريقة ثانية: لون منطقة الفم أغمق / مغطاة
-    // في النسخة الاحترافية نستخدم موديل mask detection
+  loadAI();
 
-    // 3. كشف النظارة الشمسية: العينين غير واضحتين + منطقة العين داكنة
-    let glassesDetected = ear < 0.10 ? false : false; // سيتم تحسينه بموديل خاص
-    // نعتمد على ثبات EAR وعدم حركة الجفن
-    if(det.expressions.surprised < 0.1 && ear > 0.28) glassesDetected = false;
+    joinBtn.addEventListener("click", async () => {
+        const id = document.getElementById("studentId").value.trim();
+        const name = document.getElementById("studentName").value.trim();
+        const room = document.getElementById("roomName").value.trim();
 
-    // 4. الانتباه: اتجاه الوجه + العين مفتوحة
-    const box = det.detection.box;
-    const centerX = box.x + box.width/2;
-    const frameCenter = canvas.width/2;
-    const deviation = Math.abs(centerX - frameCenter) / frameCenter; // 0 = في النص
-    let attention = Math.max(0, Math.round((1-deviation)*100));
-    if(isSleepy) attention = Math.max(0, attention-40);
-    if(maskDetected) attention = Math.min(100, attention+5); // الكمامة لا تقلل الانتباه
+        if (!id || !name || !room) return alert("يرجى إكمال جميع الحقول");
+        if (!faceLandmarker) return alert("انتظر ثوانٍ قليلة لاكتمال تحميل الذكاء الاصطناعي");
 
-    focusSum+=attention; focusCount++;
+        studentData = { id, name, room };
+        document.getElementById("displayStudentName").innerText = `${name} (${id})`;
 
-    // تحديث الواجهة
-    document.getElementById('attention').innerText = attention;
-    document.getElementById('sleep').innerText = isSleepy ? 'نائم 😴' : 'مستيقظ ✅';
-    document.getElementById('mask').innerText = maskDetected ? 'نعم 😷' : 'لا';
-    document.getElementById('glasses').innerText = 'يتم الفحص...';
-    document.getElementById('expression').innerText = Object.entries(det.expressions).sort((a,b)=>b[1]-a[1])[0][0];
-    document.getElementById('sleepCount').innerText = sleepEvents;
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+            video.srcObject = stream;
+            
+            document.getElementById("loginScreen").style.display = "none";
+            document.getElementById("classroomScreen").style.display = "block";
+            
+            // فتح بيئة البث الحي للمحاضرة
+            document.getElementById("liveLectureFrame").src = `https://jit.si{room}#userInfo.displayName="${encodeURIComponent(name)}"`;
 
-    if(isSleepy){
-      statusEl.className='status sleepy'; statusEl.innerText='😴 نعاس - انتبه!';
-    } else if(attention < 50){
-      statusEl.className='status distracted'; statusEl.innerText='⚠️ غير منتبه - ارجع للشاشة';
-    } else {
-      statusEl.className='status present'; statusEl.innerText='✅ حاضر ومنتبه';
+            video.addEventListener("loadeddata", () => {
+                detectLoop();
+                startSyncWithTeacher();
+            });
+        } catch (e) {
+            alert("يجب السماح بتشغيل الكاميرا للتحقق من الحضور.");
+        }
+    });
+  let lastVideoTime = -1;
+    function detectLoop() {
+        if (lastVideoTime !== video.currentTime) {
+            lastVideoTime = video.currentTime;
+            const results = faceLandmarker.detectForVideo(video, performance.now());
+
+            if (results.faceLandmarks && results.faceLandmarks.length > 0) {
+                const lm = results.faceLandmarks[0];
+                const bs = results.faceBlendshapes[0]?.categories || [];
+
+                // تحليل ميلان الرأس (يعمل مع الكمامة والنظارة الشمسية)
+                const nose = lm[1], left = lm[234], right = lm[454], top = lm[10], bottom = lm[152];
+                const noseX = (nose.x - left.x) / Math.abs(right.x - left.x);
+                const noseY = (nose.y - top.y) / Math.abs(bottom.y - top.y);
+
+                const blinkL = bs.find(b => b.categoryName === "eyeBlinkLeft")?.score || 0;
+                const blinkR = bs.find(b => b.categoryName === "eyeBlinkRight")?.score || 0;
+
+                if ((blinkL > 0.65 && blinkR > 0.65) || noseY > 0.72) {
+                    setStatus("drowsy", "⚠️ حالة نعاس");
+                } else if (noseX < 0.30 || noseX > 0.70 || noseY < 0.38) {
+                    setStatus("distracted", "👀 مشتت الانتباه");
+                } else {
+                    setStatus("focused", "✅ منتبه ومركز");
+                }
+            } else {
+                setStatus("absent", "❌ غير موجود أمام الكاميرا");
+            }
+        }
+        requestAnimationFrame(detectLoop);
     }
-  }
+  function setStatus(state, label) {
+        currentState = state;
+        aiStatus.className = `badge ${state}`;
+        aiStatus.innerText = label;
+    }
 
-  document.getElementById('attendTime').innerText = attendSec;
-  document.getElementById('absentTime').innerText = absentSec;
-  const total = attendSec+absentSec;
-  document.getElementById('totalAttend').innerText = total? Math.round(attendSec/total*100):0;
-  document.getElementById('totalFocus').innerText = focusCount? Math.round(focusSum/focusCount):0;
-}
+    // إرسال البيانات للأستاذ كل 3 ثوانٍ
+    function startSyncWithTeacher() {
+        setInterval(async () => {
+            stats[currentState] += 3;
+            const total = stats.focused + stats.distracted + stats.drowsy + stats.absent || 1;
+            const focusScore = Math.round((stats.focused / total) * 100);
 
-function exportReport(){
-  const csv = `اسم الطالب,المحاضرة,وقت الحضور,وقت الغياب,نسبة الحضور,نسبة الانتباه,مرات النعاس\n${document.getElementById('studentName').value},${document.getElementById('lectureName').value},${attendSec},${absentSec},${document.getElementById('totalAttend').innerText}%,${document.getElementById('totalFocus').innerText}%,${sleepEvents}`;
-  const blob = new Blob(['\ufeff'+csv], {type:'text/csv'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='تقرير_الحضور.csv'; a.click();
-  log('تم تحميل التقرير ✅');
-}
+            const payload = {
+                name: studentData.name,
+                id: studentData.id,
+                status: currentState,
+                focusScore: focusScore,
+                stats: stats,
+                lastSeen: Date.now()
+            };
+
+            fetch(`${FIREBASE_DB_URL}/rooms/${studentData.room}/${studentData.id}.json`, {
+                method: "PUT",
+                body: JSON.stringify(payload)
+            });
+        }, 3000);
+    }
 </script>
 </body>
 </html>
